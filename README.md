@@ -4,9 +4,13 @@ Frozen reproduction state for **[revbayes/revbayes#991](https://github.com/revba
 
 Discussion context: [PR #991 — "Asterisks proliferating" thread](https://github.com/revbayes/revbayes/pull/991#issuecomment-4542806582).
 
+## Status
+
+Confirmed reproduced **at 64 cores** on Hamilton on 2026-05-26 (job 17288360, 5-min `TIMEOUT`, 4.0 GB `.out` ≈ 820 MB/min, zero new stone checkpoints written during the run). See [`evidence/NOTES.md`](evidence/NOTES.md) and the slurm script at [`test-repro.sh`](test-repro.sh). The bug therefore reproduces well below the 128 cores of the original failure; the minimum process count that triggers it is not yet known (10 cores did not, per @davidcerny).
+
 ## Symptoms
 
-When `marginal.Rev` is run against the resume state in this repo under MPI with 128 processes:
+When `marginal.Rev` is run against the resume state in this repo under MPI with ≥ 64 processes:
 
 - `stdout` is flooded with `*` characters at multi-GB per minute. (Our original `.out` file reached **390 GB** before we noticed.)
 - After the resume kicks in, no new `_stone_K.ckp` files are written and no new lines are added to the `_stone_K.pp` files — the power-posterior sampling halts.
@@ -78,7 +82,7 @@ While it runs:
 - `ls 07206_hg_b_kv.run_stone_*.ckp | wc -l` should stay at **32** (no new `_stone_K.ckp` files appearing — i.e. no progress past the resume).
 - On the compute node: pick any `rb-mpi` PID and run `grep voluntary_ctxt_switches /proc/<pid>/status`. One rank should be in the millions while peer ranks are in the thousands.
 
-If you have fewer cores available, try N ∈ {16, 32, 64} — we don't yet know the minimum process count that triggers the stall (we observed it at 128; davidcerny did *not* observe it at 10).
+We've confirmed at **64 cores** (see `evidence/`). If you have fewer cores available, try N ∈ {16, 32} — the minimum process count that triggers the stall is still unknown (10 did not, per @davidcerny; 64 did, per us).
 
 ## What we tried that didn't fix it
 
